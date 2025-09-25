@@ -256,7 +256,7 @@ class ClockClock24 {
             {
                 name: 'spiral',
                 steps: 24,
-                stepDuration: 700,
+                stepDuration: 1200,
                 getConfig: (index, step) => {
                     const column = index % 8;
                     const row = Math.floor(index / 8);
@@ -268,7 +268,7 @@ class ClockClock24 {
             {
                 name: 'ripple',
                 steps: 32,
-                stepDuration: 600,
+                stepDuration: 1300,
                 getConfig: (index, step) => {
                     const column = index % 8;
                     const row = Math.floor(index / 8);
@@ -282,7 +282,7 @@ class ClockClock24 {
             {
                 name: 'corners',
                 steps: 16,
-                stepDuration: 500,
+                stepDuration: 1000,
                 getConfig: (index, step) => {
                     const sequence = ['UR', 'DR', 'DL', 'UL'];
                     const offset = index % sequence.length;
@@ -293,7 +293,7 @@ class ClockClock24 {
             {
                 name: 'scan',
                 steps: 32,
-                stepDuration: 400,
+                stepDuration: 900,
                 getConfig: (index, step) => {
                     const column = index % 8;
                     const activeColumn = step % 8;
