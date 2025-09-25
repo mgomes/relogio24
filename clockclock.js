@@ -33,7 +33,7 @@ const DIGIT_PATTERNS = {
   3: ["RIGHT", "DL", "RIGHT", "UL", "RIGHT", "UL"],
   4: ["DOWN", "DOWN", "UR", "UD", "BLANK", "UP"],
   5: ["DR", "LEFT", "UR", "DL", "RIGHT", "UL"],
-  6: ["DR", "LEFT", "UD", "DL", "UR", "UL"],
+  6: ["DR", "DL", "UR", "UD", "RIGHT", "UL"],
   7: ["RIGHT", "DL", "BLANK", "UD", "BLANK", "UP"],
   8: ["DR", "DL", "UR", "UL", "UR", "UL"],
   9: ["DR", "DL", "UR", "UD", "RIGHT", "UL"],
@@ -57,6 +57,9 @@ class ClockClock24 {
     this.transitionRaf = null;
     this.transitionOnComplete = null;
     this.patternQueue = [];
+    this.patternLabelTimeout = null;
+    this.labelEl = null;
+    this.handleKeyDown = this.handleKeyDown.bind(this);
     this.init();
   }
 
@@ -65,11 +68,16 @@ class ClockClock24 {
       return;
     }
 
+    document.addEventListener("keydown", this.handleKeyDown);
+    this.labelEl = document.createElement("div");
+    this.labelEl.className = "pattern-label";
+
     for (let i = 0; i < 24; i++) {
       const clock = this.createClock();
       this.container.appendChild(clock.element);
       this.clocks.push(clock);
     }
+    this.container.appendChild(this.labelEl);
     this.startDisplayPhase();
   }
 
@@ -161,16 +169,21 @@ class ClockClock24 {
     });
   }
 
-  startAnimationPhase() {
+  startAnimationPhase(options = {}) {
     this.clearTimers();
     this.mode = "animation";
     this.animationStep = 0;
-    this.currentPattern = this.chooseAnimationPattern();
+    this.currentPattern = options.pattern || this.chooseAnimationPattern();
     if (!this.currentPattern) {
       this.startDisplayPhase();
       return;
     }
     this.animationStepDuration = this.currentPattern.stepDuration;
+    if (options.showLabel) {
+      this.showPatternLabel(this.currentPattern.name);
+    } else {
+      this.hidePatternLabel();
+    }
     this.runAnimationStep();
     this.animationInterval = setInterval(
       () => this.runAnimationStep(),
@@ -200,6 +213,11 @@ class ClockClock24 {
       this.transitionRaf = null;
     }
     this.transitionOnComplete = null;
+    if (this.patternLabelTimeout) {
+      clearTimeout(this.patternLabelTimeout);
+      this.patternLabelTimeout = null;
+    }
+    this.hidePatternLabel();
   }
 
   runAnimationStep() {
@@ -214,6 +232,48 @@ class ClockClock24 {
       clock.setPosition(config);
     });
     this.animationStep += 1;
+  }
+
+  showPatternLabel(name, duration = 2200) {
+    if (!this.labelEl) {
+      return;
+    }
+    this.labelEl.textContent = name;
+    this.labelEl.classList.add("visible");
+    if (this.patternLabelTimeout) {
+      clearTimeout(this.patternLabelTimeout);
+    }
+    this.patternLabelTimeout = setTimeout(() => {
+      this.patternLabelTimeout = null;
+      this.hidePatternLabel();
+    }, duration);
+  }
+
+  hidePatternLabel() {
+    if (!this.labelEl) {
+      return;
+    }
+    this.labelEl.classList.remove("visible");
+    this.labelEl.textContent = "";
+  }
+
+  handleKeyDown(event) {
+    if (event.key === "ArrowRight") {
+      const tag = event.target?.tagName;
+      if (tag && ["INPUT", "TEXTAREA", "SELECT"].includes(tag)) {
+        return;
+      }
+      event.preventDefault();
+      this.triggerManualPattern();
+    }
+  }
+
+  triggerManualPattern() {
+    const pattern = this.chooseAnimationPattern();
+    if (!pattern) {
+      return;
+    }
+    this.startAnimationPhase({ pattern, showLabel: true });
   }
 
   transitionToPositions(targetPositions, durationMs = 5000, onComplete) {
@@ -311,11 +371,10 @@ class ClockClock24 {
 
   transitionEase(t) {
     const clamped = Math.min(Math.max(t, 0), 1);
-    if (clamped < 0.4) {
-      return Math.pow(clamped / 0.4, 0.65) * 0.55;
+    if (clamped === 1) {
+      return 1;
     }
-    const remaining = (1 - clamped) / 0.6;
-    return 0.55 + (1 - Math.pow(Math.max(remaining, 0), 1.8)) * 0.45;
+    return 1 - Math.pow(2, -10 * clamped);
   }
 
   createAnimationPatterns() {
@@ -449,7 +508,7 @@ class ClockClock24 {
       {
         name: "corners",
         steps: 16,
-        stepDuration: 1400,
+        stepDuration: 750,
         getConfig: (index, step) => {
           const sequence = ["UR", "DR", "DL", "UL"];
           const offset = index % sequence.length;
