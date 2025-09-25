@@ -12,6 +12,20 @@ const ORIENTATIONS = {
     DL: { hour: 180, minute: 270, visible: true }
 };
 
+const normalizeAngle = (angle) => ((angle % 360) + 360) % 360;
+
+const lerpAngle = (start, end, t) => {
+    const normalizedStart = normalizeAngle(start);
+    const normalizedEnd = normalizeAngle(end);
+    let diff = normalizedEnd - normalizedStart;
+    if (diff > 180) {
+        diff -= 360;
+    } else if (diff < -180) {
+        diff += 360;
+    }
+    return normalizeAngle(normalizedStart + diff * t);
+};
+
 const DIGIT_PATTERNS = {
     0: ['DR', 'DL', 'UD', 'UD', 'UR', 'UL'],
     1: ['BLANK', 'DOWN', 'BLANK', 'UD', 'BLANK', 'UP'],
@@ -40,6 +54,8 @@ class ClockClock24 {
         this.animationStepDuration = 800;
         this.animationStep = 0;
         this.previousPatternIndex = -1;
+        this.transitionInterval = null;
+        this.transitionOnComplete = null;
         this.init();
     }
 
@@ -81,13 +97,17 @@ class ClockClock24 {
             element: clockEl,
             hourHand,
             minuteHand,
+            state: { hour: 0, minute: 0, visible: true },
             setPosition(config) {
                 const { hour, minute, visible } = config;
-                this.hourHand.style.transform = `rotate(${hour}deg)`;
-                this.minuteHand.style.transform = `rotate(${minute}deg)`;
+                const hourValue = normalizeAngle(hour ?? 0);
+                const minuteValue = normalizeAngle(minute ?? 0);
+                this.hourHand.style.transform = `rotate(${hourValue}deg)`;
+                this.minuteHand.style.transform = `rotate(${minuteValue}deg)`;
                 const opacity = visible ? 1 : 0;
                 this.hourHand.style.opacity = opacity;
                 this.minuteHand.style.opacity = opacity;
+                this.state = { hour: hourValue, minute: minuteValue, visible: opacity > 0.001 };
             }
         };
     }
@@ -116,10 +136,21 @@ class ClockClock24 {
 
     startDisplayPhase() {
         this.clearTimers();
-        this.mode = 'display';
-        this.updateTime();
-        this.displayInterval = setInterval(() => this.updateTime(), 1000);
-        this.phaseTimeout = setTimeout(() => this.startAnimationPhase(), this.displayDuration);
+        const now = new Date();
+        const digits = [
+            Math.floor(now.getHours() / 10),
+            now.getHours() % 10,
+            Math.floor(now.getMinutes() / 10),
+            now.getMinutes() % 10
+        ];
+        const targetPositions = this.getTimePositions(digits);
+        this.mode = 'transition';
+        this.transitionToPositions(targetPositions, 5500, 28, () => {
+            this.mode = 'display';
+            this.updateTime();
+            this.displayInterval = setInterval(() => this.updateTime(), 1000);
+            this.phaseTimeout = setTimeout(() => this.startAnimationPhase(), this.displayDuration);
+        });
     }
 
     startAnimationPhase() {
@@ -150,6 +181,11 @@ class ClockClock24 {
             clearTimeout(this.phaseTimeout);
             this.phaseTimeout = null;
         }
+        if (this.transitionInterval) {
+            clearInterval(this.transitionInterval);
+            this.transitionInterval = null;
+        }
+        this.transitionOnComplete = null;
     }
 
     runAnimationStep() {
@@ -162,6 +198,53 @@ class ClockClock24 {
             clock.setPosition(config);
         });
         this.animationStep += 1;
+    }
+
+    transitionToPositions(targetPositions, durationMs = 4000, steps = 20, onComplete) {
+        if (!this.clocks.length) {
+            if (typeof onComplete === 'function') {
+                onComplete();
+            }
+            return;
+        }
+
+        if (this.transitionInterval) {
+            clearInterval(this.transitionInterval);
+            this.transitionInterval = null;
+        }
+        this.transitionOnComplete = onComplete;
+
+        const totalSteps = Math.max(steps, 2);
+        const interval = durationMs / (totalSteps - 1);
+        const startStates = this.clocks.map((clock) => clock.state || { hour: 0, minute: 0, visible: true });
+
+        let currentStep = 0;
+        const tick = () => {
+            const t = currentStep / (totalSteps - 1);
+            this.clocks.forEach((clock, index) => {
+                const start = startStates[index];
+                const target = targetPositions[index] || ORIENTATIONS.BLANK;
+                const hour = lerpAngle(start.hour, target.hour, t);
+                const minute = lerpAngle(start.minute, target.minute, t);
+                const visible = target.visible;
+                clock.setPosition({ hour, minute, visible });
+            });
+            currentStep += 1;
+            if (currentStep >= totalSteps) {
+                if (this.transitionInterval) {
+                    clearInterval(this.transitionInterval);
+                    this.transitionInterval = null;
+                }
+                const done = this.transitionOnComplete;
+                this.transitionOnComplete = null;
+                if (typeof done === 'function') {
+                    done();
+                }
+            }
+        };
+
+        tick();
+        this.transitionInterval = setInterval(tick, interval);
     }
 
     resolveAnimationConfig(config) {
@@ -199,17 +282,6 @@ class ClockClock24 {
         const centerColumn = 3.5;
         const centerRow = 1.0;
         const clonePose = (pose) => ({ hour: pose.hour, minute: pose.minute, visible: pose.visible });
-        const lerpAngle = (start, end, t) => {
-            const normalizedStart = ((start % 360) + 360) % 360;
-            const normalizedEnd = ((end % 360) + 360) % 360;
-            let diff = normalizedEnd - normalizedStart;
-            if (diff > 180) {
-                diff -= 360;
-            } else if (diff < -180) {
-                diff += 360;
-            }
-            return (normalizedStart + diff * t + 360) % 360;
-        };
 
         const udPose = { hour: 0, minute: 180, visible: true };
         const diagPose = { hour: 45, minute: 45, visible: true };
@@ -250,13 +322,13 @@ class ClockClock24 {
             {
                 name: 'morph',
                 steps: morphFrames.length,
-                stepDuration: 700,
+                stepDuration: 1200,
                 getConfig: (_index, step) => morphFrames[step % morphFrames.length]
             },
             {
                 name: 'spiral',
                 steps: 48,
-                stepDuration: 1200,
+                stepDuration: 1600,
                 getConfig: (index, step) => {
                     const column = index % 8;
                     const row = Math.floor(index / 8);
@@ -272,7 +344,7 @@ class ClockClock24 {
             {
                 name: 'ripple',
                 steps: 32,
-                stepDuration: 1300,
+                stepDuration: 1800,
                 getConfig: (index, step) => {
                     const column = index % 8;
                     const row = Math.floor(index / 8);
@@ -291,7 +363,7 @@ class ClockClock24 {
             {
                 name: 'corners',
                 steps: 16,
-                stepDuration: 1000,
+                stepDuration: 1400,
                 getConfig: (index, step) => {
                     const sequence = ['UR', 'DR', 'DL', 'UL'];
                     const offset = index % sequence.length;
@@ -302,7 +374,7 @@ class ClockClock24 {
             {
                 name: 'scan',
                 steps: 32,
-                stepDuration: 900,
+                stepDuration: 1300,
                 getConfig: (index, step) => {
                     const column = index % 8;
                     const activeColumn = step % 8;
