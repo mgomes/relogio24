@@ -1,24 +1,28 @@
 const ORIENTATIONS = {
     BLANK: { hour: 0, minute: 0, visible: false },
-    VERTICAL: { hour: 0, minute: 180, visible: true },
-    HORIZONTAL: { hour: 90, minute: 270, visible: true },
-    CORNER_DR: { hour: 180, minute: 90, visible: true },
-    CORNER_DL: { hour: 180, minute: 270, visible: true },
-    CORNER_UR: { hour: 0, minute: 90, visible: true },
-    CORNER_UL: { hour: 0, minute: 270, visible: true }
+    UP: { hour: 0, minute: 0, visible: true },
+    RIGHT: { hour: 90, minute: 90, visible: true },
+    DOWN: { hour: 180, minute: 180, visible: true },
+    LEFT: { hour: 270, minute: 270, visible: true },
+    UD: { hour: 0, minute: 180, visible: true },
+    LR: { hour: 90, minute: 270, visible: true },
+    UR: { hour: 0, minute: 90, visible: true },
+    UL: { hour: 0, minute: 270, visible: true },
+    DR: { hour: 180, minute: 90, visible: true },
+    DL: { hour: 180, minute: 270, visible: true }
 };
 
 const DIGIT_PATTERNS = {
-    0: ['CORNER_DR', 'CORNER_DL', 'VERTICAL', 'VERTICAL', 'CORNER_UR', 'CORNER_UL'],
-    1: ['BLANK', 'VERTICAL', 'BLANK', 'VERTICAL', 'BLANK', 'VERTICAL'],
-    2: ['HORIZONTAL', 'CORNER_UR', 'CORNER_UL', 'CORNER_DR', 'CORNER_DL', 'HORIZONTAL'],
-    3: ['HORIZONTAL', 'CORNER_DL', 'HORIZONTAL', 'VERTICAL', 'HORIZONTAL', 'CORNER_UL'],
-    4: ['VERTICAL', 'VERTICAL', 'CORNER_UR', 'HORIZONTAL', 'BLANK', 'VERTICAL'],
-    5: ['CORNER_DR', 'HORIZONTAL', 'CORNER_UR', 'CORNER_DL', 'HORIZONTAL', 'CORNER_UL'],
-    6: ['CORNER_DR', 'HORIZONTAL', 'VERTICAL', 'CORNER_DL', 'CORNER_UR', 'CORNER_UL'],
-    7: ['HORIZONTAL', 'CORNER_DL', 'BLANK', 'VERTICAL', 'BLANK', 'VERTICAL'],
-    8: ['CORNER_DR', 'CORNER_DL', 'CORNER_UR', 'CORNER_UL', 'CORNER_UR', 'CORNER_UL'],
-    9: ['CORNER_DR', 'CORNER_DL', 'CORNER_UR', 'CORNER_UL', 'HORIZONTAL', 'CORNER_UL']
+    0: ['DR', 'DL', 'UD', 'UD', 'UR', 'UL'],
+    1: ['BLANK', 'DOWN', 'BLANK', 'UD', 'BLANK', 'UP'],
+    2: ['RIGHT', 'DL', 'DR', 'UL', 'UR', 'LEFT'],
+    3: ['RIGHT', 'DL', 'RIGHT', 'UL', 'RIGHT', 'UL'],
+    4: ['DOWN', 'DOWN', 'UR', 'UD', 'BLANK', 'UP'],
+    5: ['DR', 'LEFT', 'UR', 'DL', 'RIGHT', 'UL'],
+    6: ['DR', 'DL', 'UR', 'UD', 'RIGHT', 'UL'],
+    7: ['RIGHT', 'DL', 'BLANK', 'UD', 'BLANK', 'UP'],
+    8: ['DR', 'DL', 'UR', 'UL', 'UR', 'UL'],
+    9: ['DR', 'DL', 'UR', 'UD', 'RIGHT', 'UL']
 };
 
 class ClockClock24 {
