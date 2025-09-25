@@ -1,5 +1,5 @@
 const ORIENTATIONS = {
-    BLANK: { hour: 0, minute: 0, visible: false },
+    BLANK: { hour: 45, minute: 45, visible: true },
     UP: { hour: 0, minute: 0, visible: true },
     RIGHT: { hour: 90, minute: 90, visible: true },
     DOWN: { hour: 180, minute: 180, visible: true },
