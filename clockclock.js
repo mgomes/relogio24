@@ -390,6 +390,26 @@ class ClockClock24 {
                 }
             },
             {
+                name: 'petal',
+                steps: 48,
+                stepDuration: 1600,
+                getConfig: (index, step) => {
+                    const column = index % 8;
+                    const row = Math.floor(index / 8);
+                    const dx = column - centerColumn;
+                    const dy = row - centerRow;
+                    const baseAngle = normalizeAngle(Math.atan2(dy, dx) * 180 / Math.PI);
+                    const radial = Math.sqrt(dx * dx + dy * dy);
+                    const pulse = Math.sin(((step * 12 + radial * 25) * Math.PI) / 180);
+                    const petalAngle = normalizeAngle(baseAngle + pulse * 35);
+                    return {
+                        hour: petalAngle,
+                        minute: normalizeAngle(petalAngle + 90),
+                        visible: true
+                    };
+                }
+            },
+            {
                 name: 'corners',
                 steps: 16,
                 stepDuration: 1400,
