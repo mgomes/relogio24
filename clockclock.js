@@ -54,7 +54,7 @@ class ClockClock24 {
         this.animationStepDuration = 800;
         this.animationStep = 0;
         this.previousPatternIndex = -1;
-        this.transitionInterval = null;
+        this.transitionRaf = null;
         this.transitionOnComplete = null;
         this.init();
     }
@@ -145,7 +145,7 @@ class ClockClock24 {
         ];
         const targetPositions = this.getTimePositions(digits);
         this.mode = 'transition';
-        this.transitionToPositions(targetPositions, 5500, 28, () => {
+        this.transitionToPositions(targetPositions, 1000, () => {
             this.mode = 'display';
             this.updateTime();
             this.displayInterval = setInterval(() => this.updateTime(), 1000);
@@ -181,9 +181,9 @@ class ClockClock24 {
             clearTimeout(this.phaseTimeout);
             this.phaseTimeout = null;
         }
-        if (this.transitionInterval) {
-            clearInterval(this.transitionInterval);
-            this.transitionInterval = null;
+        if (this.transitionRaf) {
+            cancelAnimationFrame(this.transitionRaf);
+            this.transitionRaf = null;
         }
         this.transitionOnComplete = null;
     }
@@ -200,7 +200,7 @@ class ClockClock24 {
         this.animationStep += 1;
     }
 
-    transitionToPositions(targetPositions, durationMs = 4000, steps = 20, onComplete) {
+    transitionToPositions(targetPositions, durationMs = 5000, onComplete) {
         if (!this.clocks.length) {
             if (typeof onComplete === 'function') {
                 onComplete();
@@ -208,33 +208,34 @@ class ClockClock24 {
             return;
         }
 
-        if (this.transitionInterval) {
-            clearInterval(this.transitionInterval);
-            this.transitionInterval = null;
+        if (this.transitionRaf) {
+            cancelAnimationFrame(this.transitionRaf);
+            this.transitionRaf = null;
         }
         this.transitionOnComplete = onComplete;
 
-        const totalSteps = Math.max(steps, 2);
-        const interval = durationMs / (totalSteps - 1);
         const startStates = this.clocks.map((clock) => clock.state || { hour: 0, minute: 0, visible: true });
+        const startTime = performance.now();
+        const duration = Math.max(durationMs, 500);
 
-        let currentStep = 0;
-        const tick = () => {
-            const t = currentStep / (totalSteps - 1);
+        const animate = (now) => {
+            const elapsed = now - startTime;
+            const t = Math.min(elapsed / duration, 1);
+            const eased = this.transitionEase(t);
+
             this.clocks.forEach((clock, index) => {
                 const start = startStates[index];
                 const target = targetPositions[index] || ORIENTATIONS.BLANK;
-                const hour = lerpAngle(start.hour, target.hour, t);
-                const minute = lerpAngle(start.minute, target.minute, t);
+                const hour = lerpAngle(start.hour, target.hour, eased);
+                const minute = lerpAngle(start.minute, target.minute, eased);
                 const visible = target.visible;
                 clock.setPosition({ hour, minute, visible });
             });
-            currentStep += 1;
-            if (currentStep >= totalSteps) {
-                if (this.transitionInterval) {
-                    clearInterval(this.transitionInterval);
-                    this.transitionInterval = null;
-                }
+
+            if (t < 1) {
+                this.transitionRaf = requestAnimationFrame(animate);
+            } else {
+                this.transitionRaf = null;
                 const done = this.transitionOnComplete;
                 this.transitionOnComplete = null;
                 if (typeof done === 'function') {
@@ -243,8 +244,7 @@ class ClockClock24 {
             }
         };
 
-        tick();
-        this.transitionInterval = setInterval(tick, interval);
+        this.transitionRaf = requestAnimationFrame(animate);
     }
 
     resolveAnimationConfig(config) {
@@ -276,6 +276,15 @@ class ClockClock24 {
         }
         this.previousPatternIndex = idx;
         return this.animationPatterns[idx];
+    }
+
+    transitionEase(t) {
+        const clamped = Math.min(Math.max(t, 0), 1);
+        if (clamped < 0.4) {
+            return Math.pow(clamped / 0.4, 0.65) * 0.55;
+        }
+        const remaining = (1 - clamped) / 0.6;
+        return 0.55 + (1 - Math.pow(Math.max(remaining, 0), 1.8)) * 0.45;
     }
 
     createAnimationPatterns() {
