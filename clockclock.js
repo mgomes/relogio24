@@ -29,6 +29,17 @@ class ClockClock24 {
     constructor(containerId) {
         this.container = document.getElementById(containerId);
         this.clocks = [];
+        this.mode = 'display';
+        this.displayDuration = 20000;
+        this.animationDuration = 40000;
+        this.displayInterval = null;
+        this.animationInterval = null;
+        this.phaseTimeout = null;
+        this.animationPatterns = this.createAnimationPatterns();
+        this.currentPattern = null;
+        this.animationStepDuration = 800;
+        this.animationStep = 0;
+        this.previousPatternIndex = -1;
         this.init();
     }
 
@@ -42,8 +53,7 @@ class ClockClock24 {
             this.container.appendChild(clock.element);
             this.clocks.push(clock);
         }
-        this.update();
-        setInterval(() => this.update(), 1000);
+        this.startDisplayPhase();
     }
 
     createClock() {
@@ -82,7 +92,10 @@ class ClockClock24 {
         };
     }
 
-    update() {
+    updateTime() {
+        if (this.mode !== 'display') {
+            return;
+        }
         const now = new Date();
         const hours = now.getHours();
         const minutes = now.getMinutes();
@@ -99,6 +112,144 @@ class ClockClock24 {
             const config = positions[index] || ORIENTATIONS.BLANK;
             clock.setPosition(config);
         });
+    }
+
+    startDisplayPhase() {
+        this.clearTimers();
+        this.mode = 'display';
+        this.updateTime();
+        this.displayInterval = setInterval(() => this.updateTime(), 1000);
+        this.phaseTimeout = setTimeout(() => this.startAnimationPhase(), this.displayDuration);
+    }
+
+    startAnimationPhase() {
+        this.clearTimers();
+        this.mode = 'animation';
+        this.animationStep = 0;
+        this.currentPattern = this.chooseAnimationPattern();
+        if (!this.currentPattern) {
+            this.startDisplayPhase();
+            return;
+        }
+        this.animationStepDuration = this.currentPattern.stepDuration;
+        this.runAnimationStep();
+        this.animationInterval = setInterval(() => this.runAnimationStep(), this.animationStepDuration);
+        this.phaseTimeout = setTimeout(() => this.startDisplayPhase(), this.animationDuration);
+    }
+
+    clearTimers() {
+        if (this.displayInterval) {
+            clearInterval(this.displayInterval);
+            this.displayInterval = null;
+        }
+        if (this.animationInterval) {
+            clearInterval(this.animationInterval);
+            this.animationInterval = null;
+        }
+        if (this.phaseTimeout) {
+            clearTimeout(this.phaseTimeout);
+            this.phaseTimeout = null;
+        }
+    }
+
+    runAnimationStep() {
+        if (!this.currentPattern) {
+            return;
+        }
+        const stepIndex = this.animationStep % this.currentPattern.steps;
+        this.clocks.forEach((clock, index) => {
+            const config = this.resolveAnimationConfig(this.currentPattern.getConfig(index, stepIndex));
+            clock.setPosition(config);
+        });
+        this.animationStep += 1;
+    }
+
+    resolveAnimationConfig(config) {
+        if (typeof config === 'string') {
+            return ORIENTATIONS[config] || ORIENTATIONS.BLANK;
+        }
+        if (config && typeof config === 'object') {
+            return {
+                hour: config.hour ?? 0,
+                minute: config.minute ?? 0,
+                visible: config.visible ?? true
+            };
+        }
+        return ORIENTATIONS.BLANK;
+    }
+
+    chooseAnimationPattern() {
+        if (!this.animationPatterns.length) {
+            return null;
+        }
+        let idx = Math.floor(Math.random() * this.animationPatterns.length);
+        if (this.animationPatterns.length > 1) {
+            const safetyLimit = 10;
+            let attempts = 0;
+            while (idx === this.previousPatternIndex && attempts < safetyLimit) {
+                idx = Math.floor(Math.random() * this.animationPatterns.length);
+                attempts += 1;
+            }
+        }
+        this.previousPatternIndex = idx;
+        return this.animationPatterns[idx];
+    }
+
+    createAnimationPatterns() {
+        const centerColumn = 3.5;
+        const centerRow = 1.0;
+        return [
+            {
+                name: 'spiral',
+                steps: 24,
+                stepDuration: 700,
+                getConfig: (index, step) => {
+                    const column = index % 8;
+                    const row = Math.floor(index / 8);
+                    const offset = column * 15 + row * 25;
+                    const base = (step * 30 + offset) % 360;
+                    return { hour: base, minute: (base + 90) % 360, visible: true };
+                }
+            },
+            {
+                name: 'ripple',
+                steps: 32,
+                stepDuration: 600,
+                getConfig: (index, step) => {
+                    const column = index % 8;
+                    const row = Math.floor(index / 8);
+                    const dx = column - centerColumn;
+                    const dy = row - centerRow;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    const angle = (step * 40 + distance * 50) % 360;
+                    return { hour: angle, minute: (angle + 180) % 360, visible: true };
+                }
+            },
+            {
+                name: 'corners',
+                steps: 16,
+                stepDuration: 500,
+                getConfig: (index, step) => {
+                    const sequence = ['UR', 'DR', 'DL', 'UL'];
+                    const offset = index % sequence.length;
+                    const token = sequence[(step + offset) % sequence.length];
+                    return token;
+                }
+            },
+            {
+                name: 'scan',
+                steps: 32,
+                stepDuration: 400,
+                getConfig: (index, step) => {
+                    const column = index % 8;
+                    const activeColumn = step % 8;
+                    if (column === activeColumn || column === (activeColumn + 1) % 8) {
+                        return 'UD';
+                    }
+                    return 'LR';
+                }
+            }
+        ];
     }
 
     getTimePositions(digits) {
