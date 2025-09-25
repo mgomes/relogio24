@@ -255,13 +255,17 @@ class ClockClock24 {
             },
             {
                 name: 'spiral',
-                steps: 24,
+                steps: 48,
                 stepDuration: 1200,
                 getConfig: (index, step) => {
                     const column = index % 8;
                     const row = Math.floor(index / 8);
-                    const offset = column * 15 + row * 25;
-                    const base = (step * 30 + offset) % 360;
+                    const dx = column - centerColumn;
+                    const dy = row - centerRow;
+                    const angleDeg = (Math.atan2(dy, dx) * 180 / Math.PI + 360) % 360;
+                    const radius = Math.sqrt(dx * dx + dy * dy);
+                    const rotation = (step * 20 + radius * 12) % 360;
+                    const base = (rotation + angleDeg) % 360;
                     return { hour: base, minute: (base + 90) % 360, visible: true };
                 }
             },
@@ -275,8 +279,13 @@ class ClockClock24 {
                     const dx = column - centerColumn;
                     const dy = row - centerRow;
                     const distance = Math.sqrt(dx * dx + dy * dy);
-                    const angle = (step * 40 + distance * 50) % 360;
-                    return { hour: angle, minute: (angle + 180) % 360, visible: true };
+                    const phase = (step * 18 - distance * 45) % 360;
+                    const t = (Math.sin((phase * Math.PI) / 180) + 1) / 2;
+                    return {
+                        hour: lerpAngle(udPose.hour, horizontalPose.hour, t),
+                        minute: lerpAngle(udPose.minute, horizontalPose.minute, t),
+                        visible: true
+                    };
                 }
             },
             {
