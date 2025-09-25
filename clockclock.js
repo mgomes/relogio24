@@ -56,6 +56,7 @@ class ClockClock24 {
         this.previousPatternIndex = -1;
         this.transitionRaf = null;
         this.transitionOnComplete = null;
+        this.patternQueue = [];
         this.init();
     }
 
@@ -265,17 +266,27 @@ class ClockClock24 {
         if (!this.animationPatterns.length) {
             return null;
         }
-        let idx = Math.floor(Math.random() * this.animationPatterns.length);
-        if (this.animationPatterns.length > 1) {
-            const safetyLimit = 10;
-            let attempts = 0;
-            while (idx === this.previousPatternIndex && attempts < safetyLimit) {
-                idx = Math.floor(Math.random() * this.animationPatterns.length);
-                attempts += 1;
+        if (!this.patternQueue.length) {
+            this.patternQueue = this.shuffleIndices(this.animationPatterns.length);
+        }
+        let idx = this.patternQueue.shift();
+        if (this.animationPatterns.length > 1 && idx === this.previousPatternIndex) {
+            if (!this.patternQueue.length) {
+                this.patternQueue = this.shuffleIndices(this.animationPatterns.length);
             }
+            idx = this.patternQueue.shift();
         }
         this.previousPatternIndex = idx;
         return this.animationPatterns[idx];
+    }
+
+    shuffleIndices(length) {
+        const indices = Array.from({ length }, (_v, i) => i);
+        for (let i = indices.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [indices[i], indices[j]] = [indices[j], indices[i]];
+        }
+        return indices;
     }
 
     transitionEase(t) {
