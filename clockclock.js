@@ -529,6 +529,26 @@ class ClockClock24 {
           return "LR";
         },
       },
+      {
+        name: "spin",
+        steps: 72,
+        stepDuration: 600,
+        getConfig: (index, step) => {
+          const column = index % 8;
+          const row = Math.floor(index / 8);
+          const dx = column - centerColumn;
+          const dy = row - centerRow;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          const base = step * 10;
+          const offset = distance * 28;
+          const angle = normalizeAngle(base + offset);
+          return {
+            hour: angle,
+            minute: normalizeAngle(angle + 180),
+            visible: true,
+          };
+        },
+      },
     ];
   }
 
