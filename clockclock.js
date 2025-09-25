@@ -412,9 +412,9 @@ class ClockClock24 {
       }
     };
 
-    pushHold(udPose, 4);
+    pushHold(udPose, 1);
     pushInterpolated(udPose, diagPose, 8);
-    pushHold(diagPose, 6);
+    pushHold(diagPose, 4);
     pushInterpolated(diagPose, upPose, 6);
     pushHold(upPose, 6);
     pushInterpolated(upPose, horizontalPose, 6);
@@ -466,7 +466,7 @@ class ClockClock24 {
       {
         name: "fan",
         steps: 72,
-        stepDuration: 1100,
+        stepDuration: 800,
         getConfig: (index, step) => {
           const column = index % 8;
           const row = Math.floor(index / 8);
@@ -508,7 +508,7 @@ class ClockClock24 {
       {
         name: "corners",
         steps: 16,
-        stepDuration: 1100,
+        stepDuration: 1400,
         getConfig: (index, step) => {
           const sequence = ["UR", "DR", "DL", "UL"];
           const offset = index % sequence.length;
@@ -531,15 +531,15 @@ class ClockClock24 {
       },
       {
         name: "spin",
-        steps: 72,
-        stepDuration: 600,
+        steps: 96,
+        stepDuration: 420,
         getConfig: (index, step) => {
           const column = index % 8;
           const row = Math.floor(index / 8);
           const dx = column - centerColumn;
           const dy = row - centerRow;
           const distance = Math.sqrt(dx * dx + dy * dy);
-          const base = step * 10;
+          const base = step * 7.5;
           const offset = distance * 28;
           const angle = normalizeAngle(base + offset);
           return {
