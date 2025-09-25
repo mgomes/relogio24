@@ -361,6 +361,26 @@ class ClockClock24 {
                 }
             },
             {
+                name: 'fan',
+                steps: 72,
+                stepDuration: 1700,
+                getConfig: (index, step) => {
+                    const column = index % 8;
+                    const row = Math.floor(index / 8);
+                    const dx = column - centerColumn;
+                    const dy = row - centerRow;
+                    const polarDeg = Math.atan2(dy, dx) * 180 / Math.PI;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    const sweep = distance * 22;
+                    const angle = normalizeAngle(step * 8 + polarDeg + sweep);
+                    return {
+                        hour: angle,
+                        minute: angle,
+                        visible: true
+                    };
+                }
+            },
+            {
                 name: 'corners',
                 steps: 16,
                 stepDuration: 1400,
