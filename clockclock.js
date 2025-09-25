@@ -150,7 +150,7 @@ class ClockClock24 {
     ];
     const targetPositions = this.getTimePositions(digits);
     this.mode = "transition";
-    this.transitionToPositions(targetPositions, 1000, () => {
+        this.transitionToPositions(targetPositions, 700, () => {
       this.mode = "display";
       this.updateTime();
       this.displayInterval = setInterval(() => this.updateTime(), 1000);
@@ -309,14 +309,11 @@ class ClockClock24 {
     return indices;
   }
 
-  transitionEase(t) {
-    const clamped = Math.min(Math.max(t, 0), 1);
-    if (clamped < 0.4) {
-      return Math.pow(clamped / 0.4, 0.65) * 0.55;
+    transitionEase(t) {
+        const clamped = Math.min(Math.max(t, 0), 1);
+        // Emphasize a quick start, smooth settle: easeOutExpo style.
+        return clamped === 1 ? 1 : 1 - Math.pow(2, -10 * clamped);
     }
-    const remaining = (1 - clamped) / 0.6;
-    return 0.55 + (1 - Math.pow(Math.max(remaining, 0), 1.8)) * 0.45;
-  }
 
   createAnimationPatterns() {
     const centerColumn = 3.5;
