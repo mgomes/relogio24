@@ -198,7 +198,61 @@ class ClockClock24 {
     createAnimationPatterns() {
         const centerColumn = 3.5;
         const centerRow = 1.0;
+        const clonePose = (pose) => ({ hour: pose.hour, minute: pose.minute, visible: pose.visible });
+        const lerpAngle = (start, end, t) => {
+            const normalizedStart = ((start % 360) + 360) % 360;
+            const normalizedEnd = ((end % 360) + 360) % 360;
+            let diff = normalizedEnd - normalizedStart;
+            if (diff > 180) {
+                diff -= 360;
+            } else if (diff < -180) {
+                diff += 360;
+            }
+            return (normalizedStart + diff * t + 360) % 360;
+        };
+
+        const udPose = { hour: 0, minute: 180, visible: true };
+        const diagPose = { hour: 45, minute: 45, visible: true };
+        const upPose = { hour: 0, minute: 0, visible: true };
+        const horizontalPose = { hour: 90, minute: 90, visible: true };
+
+        const morphFrames = [];
+        const pushHold = (pose, steps) => {
+            for (let i = 0; i < steps; i++) {
+                morphFrames.push(clonePose(pose));
+            }
+        };
+        const pushInterpolated = (from, to, steps) => {
+            if (steps <= 1) {
+                morphFrames.push(clonePose(to));
+                return;
+            }
+            for (let i = 0; i < steps; i++) {
+                const t = i / (steps - 1);
+                morphFrames.push({
+                    hour: lerpAngle(from.hour, to.hour, t),
+                    minute: lerpAngle(from.minute, to.minute, t),
+                    visible: true
+                });
+            }
+        };
+
+        pushHold(udPose, 4);
+        pushInterpolated(udPose, diagPose, 8);
+        pushHold(diagPose, 6);
+        pushInterpolated(diagPose, upPose, 6);
+        pushHold(upPose, 6);
+        pushInterpolated(upPose, horizontalPose, 6);
+        pushHold(horizontalPose, 6);
+        pushInterpolated(horizontalPose, udPose, 6);
+
         return [
+            {
+                name: 'morph',
+                steps: morphFrames.length,
+                stepDuration: 700,
+                getConfig: (_index, step) => morphFrames[step % morphFrames.length]
+            },
             {
                 name: 'spiral',
                 steps: 24,
