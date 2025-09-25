@@ -33,7 +33,7 @@ const DIGIT_PATTERNS = {
   3: ["RIGHT", "DL", "RIGHT", "UL", "RIGHT", "UL"],
   4: ["DOWN", "DOWN", "UR", "UD", "BLANK", "UP"],
   5: ["DR", "LEFT", "UR", "DL", "RIGHT", "UL"],
-  6: ["DR", "DL", "UR", "UD", "RIGHT", "UL"],
+  6: ["DR", "LEFT", "UD", "DL", "UR", "UL"],
   7: ["RIGHT", "DL", "BLANK", "UD", "BLANK", "UP"],
   8: ["DR", "DL", "UR", "UL", "UR", "UL"],
   9: ["DR", "DL", "UR", "UD", "RIGHT", "UL"],
@@ -150,7 +150,7 @@ class ClockClock24 {
     ];
     const targetPositions = this.getTimePositions(digits);
     this.mode = "transition";
-        this.transitionToPositions(targetPositions, 700, () => {
+    this.transitionToPositions(targetPositions, 700, () => {
       this.mode = "display";
       this.updateTime();
       this.displayInterval = setInterval(() => this.updateTime(), 1000);
@@ -309,11 +309,14 @@ class ClockClock24 {
     return indices;
   }
 
-    transitionEase(t) {
-        const clamped = Math.min(Math.max(t, 0), 1);
-        // Emphasize a quick start, smooth settle: easeOutExpo style.
-        return clamped === 1 ? 1 : 1 - Math.pow(2, -10 * clamped);
+  transitionEase(t) {
+    const clamped = Math.min(Math.max(t, 0), 1);
+    if (clamped < 0.4) {
+      return Math.pow(clamped / 0.4, 0.65) * 0.55;
     }
+    const remaining = (1 - clamped) / 0.6;
+    return 0.55 + (1 - Math.pow(Math.max(remaining, 0), 1.8)) * 0.45;
+  }
 
   createAnimationPatterns() {
     const centerColumn = 3.5;
