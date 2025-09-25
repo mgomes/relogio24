@@ -44,8 +44,8 @@ class ClockClock24 {
     this.container = document.getElementById(containerId);
     this.clocks = [];
     this.mode = "display";
-    this.displayDuration = 20000;
-    this.animationDuration = 40000;
+    this.displayDuration = 10000;
+    this.animationDuration = 25000;
     this.displayInterval = null;
     this.animationInterval = null;
     this.phaseTimeout = null;
