@@ -107,20 +107,38 @@ class ClockClock24 {
       hourHand,
       minuteHand,
       state: { hour: 0, minute: 0, visible: true },
+      actualRotation: { hour: 0, minute: 0 },
       setPosition(config) {
         const { hour, minute, visible } = config;
-        const hourValue = normalizeAngle(hour ?? 0);
-        const minuteValue = normalizeAngle(minute ?? 0);
-        this.hourHand.style.transform = `rotate(${hourValue}deg)`;
-        this.minuteHand.style.transform = `rotate(${minuteValue}deg)`;
+        const targetHour = normalizeAngle(hour ?? 0);
+        const targetMinute = normalizeAngle(minute ?? 0);
+
+        const shortestHour = this.findShortestRotation(this.actualRotation.hour, targetHour);
+        const shortestMinute = this.findShortestRotation(this.actualRotation.minute, targetMinute);
+
+        this.actualRotation.hour = shortestHour;
+        this.actualRotation.minute = shortestMinute;
+
+        this.hourHand.style.transform = `rotate(${shortestHour}deg)`;
+        this.minuteHand.style.transform = `rotate(${shortestMinute}deg)`;
         const opacity = visible ? 1 : 0;
         this.hourHand.style.opacity = opacity;
         this.minuteHand.style.opacity = opacity;
         this.state = {
-          hour: hourValue,
-          minute: minuteValue,
+          hour: normalizeAngle(shortestHour),
+          minute: normalizeAngle(shortestMinute),
           visible: opacity > 0.001,
         };
+      },
+      findShortestRotation(current, target) {
+        const normalized = normalizeAngle(current);
+        let diff = target - normalized;
+        if (diff > 180) {
+          diff -= 360;
+        } else if (diff < -180) {
+          diff += 360;
+        }
+        return current + diff;
       },
     };
   }
@@ -545,6 +563,109 @@ class ClockClock24 {
           return {
             hour: angle,
             minute: normalizeAngle(angle + 180),
+            visible: true,
+          };
+        },
+      },
+      {
+        name: "vortex",
+        steps: 64,
+        stepDuration: 750,
+        getConfig: (index, step) => {
+          const column = index % 8;
+          const row = Math.floor(index / 8);
+          const dx = column - centerColumn;
+          const dy = row - centerRow;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          const polarAngle = (Math.atan2(dy, dx) * 180) / Math.PI;
+          const spiralTwist = distance * 60;
+          const rotation = step * 10;
+          const vortexAngle = normalizeAngle(polarAngle + rotation - spiralTwist);
+          const perpendicular = normalizeAngle(vortexAngle + 90);
+          return {
+            hour: vortexAngle,
+            minute: perpendicular,
+            visible: true,
+          };
+        },
+      },
+      {
+        name: "heartbeat",
+        steps: 40,
+        stepDuration: 900,
+        getConfig: (index, step) => {
+          const column = index % 8;
+          const row = Math.floor(index / 8);
+          const dx = column - centerColumn;
+          const dy = row - centerRow;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          const beatPhase = (step * 36 - distance * 90) % 360;
+          const pulse = Math.abs(Math.sin((beatPhase * Math.PI) / 180));
+          const angle = normalizeAngle(distance * 40 + step * 5);
+          const spread = pulse * 90;
+          return {
+            hour: normalizeAngle(angle - spread / 2),
+            minute: normalizeAngle(angle + spread / 2),
+            visible: true,
+          };
+        },
+      },
+      {
+        name: "kaleidoscope",
+        steps: 60,
+        stepDuration: 850,
+        getConfig: (index, step) => {
+          const column = index % 8;
+          const row = Math.floor(index / 8);
+          const mirrorX = column < 4 ? column : 7 - column;
+          const mirrorY = row < 1.5 ? row : 2 - row;
+          const phase = step * 12 + mirrorX * 30 + mirrorY * 45;
+          const baseAngle = normalizeAngle(phase);
+          const symmetryAngle = normalizeAngle(baseAngle + mirrorX * 90);
+          return {
+            hour: symmetryAngle,
+            minute: normalizeAngle(symmetryAngle + 90),
+            visible: true,
+          };
+        },
+      },
+      {
+        name: "snake",
+        steps: 48,
+        stepDuration: 950,
+        getConfig: (index, step) => {
+          const column = index % 8;
+          const row = Math.floor(index / 8);
+          const snakePos = step % 24;
+          const pathIndex = row * 8 + (row % 2 === 0 ? column : 7 - column);
+          const wavePhase = (pathIndex * 15 - step * 30) % 360;
+          const wave = Math.sin((wavePhase * Math.PI) / 180);
+          const baseAngle = normalizeAngle(wave * 90 + step * 8);
+          return {
+            hour: baseAngle,
+            minute: normalizeAngle(baseAngle + 180),
+            visible: true,
+          };
+        },
+      },
+      {
+        name: "bloom",
+        steps: 56,
+        stepDuration: 800,
+        getConfig: (index, step) => {
+          const column = index % 8;
+          const row = Math.floor(index / 8);
+          const dx = column - centerColumn;
+          const dy = row - centerRow;
+          const distance = Math.sqrt(dx * dx + dy * dy);
+          const polarAngle = (Math.atan2(dy, dx) * 180) / Math.PI;
+          const bloomPhase = (step * 15 - distance * 35) % 360;
+          const bloom = (Math.sin((bloomPhase * Math.PI) / 180) + 1) / 2;
+          const petalAngle = normalizeAngle(polarAngle + step * 4);
+          const opening = bloom * 120;
+          return {
+            hour: normalizeAngle(petalAngle - opening / 2),
+            minute: normalizeAngle(petalAngle + opening / 2),
             visible: true,
           };
         },
