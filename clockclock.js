@@ -562,7 +562,7 @@ class ClockClock24 {
           const angle = normalizeAngle(base + offset);
           return {
             hour: angle,
-            minute: normalizeAngle(angle + 180),
+            minute: normalizeAngle(angle + 90),
             visible: true,
           };
         },
@@ -636,11 +636,10 @@ class ClockClock24 {
         getConfig: (index, step) => {
           const column = index % 8;
           const row = Math.floor(index / 8);
-          const snakePos = step % 24;
           const pathIndex = row * 8 + (row % 2 === 0 ? column : 7 - column);
           const wavePhase = (pathIndex * 15 - step * 30) % 360;
           const wave = Math.sin((wavePhase * Math.PI) / 180);
-          const baseAngle = normalizeAngle(wave * 90 + step * 8);
+          const baseAngle = normalizeAngle(90 + wave * 90);
           return {
             hour: baseAngle,
             minute: normalizeAngle(baseAngle + 180),
