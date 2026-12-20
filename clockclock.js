@@ -170,10 +170,11 @@ const PATTERNS = [
     },
   },
   {
-    // A spiral that winds itself tight and then lets go.
+    // Rings around the centre twist into a spiral, straighten into a
+    // starburst, then unwind the other way. The rim lags the centre.
     name: "coil",
     pose: ({ polar, r }, tau) =>
-      corner(polar + 22 * tau + 50 * Math.sin(0.45 * tau) * r),
+      line(polar + 90 + 90 * Math.sin(0.45 * (tau - 0.3 * r))),
   },
   {
     // Petals aimed at the centre open and close in rings.
