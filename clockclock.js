@@ -154,10 +154,14 @@ const MORPH_FRAMES = [
 // (0 is up, clockwise positive).
 const PATTERNS = [
   {
-    // Hands lie along the slope of a travelling wave.
+    // Hands lie along the slope of a travelling wave that is lively at the
+    // surface and nearly still at the bottom.
     name: "tide",
-    pose: ({ x, y }, tau) =>
-      line(90 + Math.atan(1.5 * Math.cos(0.85 * x - 0.9 * tau + 0.5 * y)) * DEG),
+    pose: ({ x, y }, tau) => {
+      const steepness = 0.7 - 0.4 * y;
+      const slope = steepness * Math.cos(0.85 * x - 0.9 * tau + 0.6 * y);
+      return line(90 + Math.atan(slope) * DEG);
+    },
   },
   {
     // Each hand tracks one of two bodies circling through the grid.
