@@ -497,8 +497,8 @@ class ClockClock24 {
     this.hands = [];
     this.drawn = [];
     this.lastFrame = null;
-    this.patternLabelTimeout = null;
     this.labelEl = null;
+    this.labelText = "";
     this.handleKeyDown = this.handleKeyDown.bind(this);
     this.frame = this.frame.bind(this);
     this.init();
@@ -555,19 +555,21 @@ class ClockClock24 {
         hand.style.transform = `rotate(${angle}deg)`;
       }
     });
+    this.updateLabel();
     requestAnimationFrame(this.frame);
   }
 
-  showPatternLabel(name, duration = 2200) {
-    this.labelEl.textContent = name;
-    this.labelEl.classList.add("visible");
-    if (this.patternLabelTimeout) {
-      clearTimeout(this.patternLabelTimeout);
+  // Names the running pattern for as long as it plays.
+  updateLabel() {
+    const text = this.choreographer.currentPattern?.name ?? "";
+    if (text === this.labelText) {
+      return;
     }
-    this.patternLabelTimeout = setTimeout(() => {
-      this.patternLabelTimeout = null;
-      this.labelEl.classList.remove("visible");
-    }, duration);
+    this.labelText = text;
+    if (text) {
+      this.labelEl.textContent = text;
+    }
+    this.labelEl.classList.toggle("visible", Boolean(text));
   }
 
   handleKeyDown(event) {
@@ -577,8 +579,7 @@ class ClockClock24 {
         return;
       }
       event.preventDefault();
-      const pattern = this.choreographer.startAnimation();
-      this.showPatternLabel(pattern.name);
+      this.choreographer.startAnimation();
     }
   }
 }
