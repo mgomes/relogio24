@@ -249,9 +249,11 @@ const PATTERNS = [
     },
   },
   {
-    // The centre turns faster than the rim, shearing the pattern forever.
+    // A pinwheel turning as one piece while its arms flex open and shut in
+    // ripples that travel out from the centre.
     name: "galaxy",
-    pose: ({ polar, r }, tau) => corner(polar + (46 - 9 * r) * tau),
+    pose: ({ polar, r }, tau) =>
+      scissor(polar + 24 * tau, 90 + 50 * Math.sin(0.7 * tau - 0.9 * r)),
   },
 ];
 
