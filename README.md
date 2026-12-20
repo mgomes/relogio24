@@ -10,7 +10,8 @@ Relógio 24 is a browser-based homage to the kinetic "ClockClock" installation. 
 ## Interaction
 
 - The clock shows the current time for roughly 10 seconds, then plays a curated animation sequence for about 25 seconds before returning to the time.
-- Press the Right Arrow key to advance immediately to the next animation in the rotation; the name of the newly triggered pattern flashes briefly so you know which one is on deck.
+- Press the Right Arrow key to advance immediately to the next animation in the rotation. The name of the running pattern stays in the corner for as long as it plays.
+- Press H to switch between 24-hour and 12-hour time. The choice is remembered.
 
 ## Customizing
 

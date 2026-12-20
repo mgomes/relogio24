@@ -269,6 +269,7 @@ class Choreographer {
     this.tickDuration = 1.8;
     this.tickSpread = 0.5;
     this.speedLimit = 170;
+    this.hour12 = false;
     this.patterns = PATTERNS;
     this.patternQueue = [];
     this.previousPatternIndex = -1;
@@ -448,7 +449,7 @@ class Choreographer {
 
   readDigits() {
     const now = this.getDate();
-    const hours = now.getHours();
+    const hours = this.hour12 ? now.getHours() % 12 || 12 : now.getHours();
     const minutes = now.getMinutes();
     return [
       Math.floor(hours / 10),
@@ -494,11 +495,14 @@ class ClockClock24 {
   constructor(containerId) {
     this.container = document.getElementById(containerId);
     this.choreographer = new Choreographer();
+    this.choreographer.hour12 = this.readSetting("hour12") === "true";
     this.hands = [];
     this.drawn = [];
     this.lastFrame = null;
     this.labelEl = null;
     this.labelText = "";
+    this.notice = "";
+    this.noticeTimeout = null;
     this.handleKeyDown = this.handleKeyDown.bind(this);
     this.frame = this.frame.bind(this);
     this.init();
@@ -559,9 +563,10 @@ class ClockClock24 {
     requestAnimationFrame(this.frame);
   }
 
-  // Names the running pattern for as long as it plays.
+  // Names the running pattern for as long as it plays, unless a short
+  // notice has taken the label over.
   updateLabel() {
-    const text = this.choreographer.currentPattern?.name ?? "";
+    const text = this.notice || (this.choreographer.currentPattern?.name ?? "");
     if (text === this.labelText) {
       return;
     }
@@ -572,14 +577,45 @@ class ClockClock24 {
     this.labelEl.classList.toggle("visible", Boolean(text));
   }
 
+  showNotice(text, duration = 2000) {
+    this.notice = text;
+    clearTimeout(this.noticeTimeout);
+    this.noticeTimeout = setTimeout(() => {
+      this.notice = "";
+    }, duration);
+  }
+
+  // Storage can be unavailable, for instance on a file:// page with
+  // cookies blocked; the setting then simply does not persist.
+  readSetting(key) {
+    try {
+      return localStorage.getItem(key);
+    } catch {
+      return null;
+    }
+  }
+
+  writeSetting(key, value) {
+    try {
+      localStorage.setItem(key, value);
+    } catch {
+      return;
+    }
+  }
+
   handleKeyDown(event) {
+    const tag = event.target?.tagName;
+    if (tag && ["INPUT", "TEXTAREA", "SELECT"].includes(tag)) {
+      return;
+    }
     if (event.key === "ArrowRight") {
-      const tag = event.target?.tagName;
-      if (tag && ["INPUT", "TEXTAREA", "SELECT"].includes(tag)) {
-        return;
-      }
       event.preventDefault();
       this.choreographer.startAnimation();
+    } else if (event.key === "h" || event.key === "H") {
+      const hour12 = !this.choreographer.hour12;
+      this.choreographer.hour12 = hour12;
+      this.writeSetting("hour12", String(hour12));
+      this.showNotice(hour12 ? "12 hour" : "24 hour");
     }
   }
 }
