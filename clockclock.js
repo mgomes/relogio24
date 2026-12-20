@@ -176,9 +176,10 @@ const PATTERNS = [
       corner(polar + 22 * tau + 50 * Math.sin(0.45 * tau) * r),
   },
   {
+    // Petals aimed at the centre open and close in rings.
     name: "bloom",
     pose: ({ polar, r }, tau) =>
-      scissor(polar + 8 * tau, 90 - 90 * Math.cos(1.3 * tau - 0.8 * r)),
+      scissor(polar + 180, 90 - 90 * Math.cos(1.2 * tau - 0.6 * r)),
   },
   {
     // Lub-dub: two beats flare out from the centre, then rest.
