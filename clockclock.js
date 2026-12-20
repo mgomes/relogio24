@@ -202,13 +202,13 @@ const PATTERNS = [
       corner(90 * stair(tau / 2.6 - (col + row) * 0.09, 0.55)),
   },
   {
+    // Upright blades all lean the same way, bending further as each gust
+    // crosses the grid, with a faint flutter on top.
     name: "wind",
-    pose: ({ x, y }, tau) =>
-      line(
-        90 +
-          55 * Math.sin(0.55 * x + 0.6 * tau) +
-          40 * Math.sin(0.8 * y - 0.43 * tau + 0.35 * x + 1.3),
-      ),
+    pose: ({ x, y }, tau) => {
+      const gust = 0.5 + 0.5 * Math.sin(0.45 * x - tau + 0.25 * y);
+      return line(8 + 38 * gust + 6 * Math.sin(1.9 * tau - 1.3 * x));
+    },
   },
   {
     // Mirrored left to right and top to bottom.
