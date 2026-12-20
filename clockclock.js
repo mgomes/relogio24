@@ -154,13 +154,15 @@ const MORPH_FRAMES = [
 // (0 is up, clockwise positive).
 const PATTERNS = [
   {
-    // Hands lie along the slope of a travelling wave that is lively at the
-    // surface and nearly still at the bottom.
-    name: "tide",
+    // Rings around a drop that wanders through the grid. Crests travel out
+    // from it, bending each hand pair inward as they pass.
+    name: "ripple",
     pose: ({ x, y }, tau) => {
-      const steepness = 0.7 - 0.4 * y;
-      const slope = steepness * Math.cos(0.85 * x - 0.9 * tau + 0.6 * y);
-      return line(90 + Math.atan(slope) * DEG);
+      const phi = 0.3 * tau;
+      const dx = 3 * Math.sin(phi) - x;
+      const dy = 0.5 * Math.tanh(3 * Math.cos(phi)) - y;
+      const crest = (0.5 + 0.5 * Math.sin(1.5 * Math.hypot(dx, dy) - 1.8 * tau)) ** 3;
+      return scissor(toward(dx, dy), 180 - 75 * crest);
     },
   },
   {
