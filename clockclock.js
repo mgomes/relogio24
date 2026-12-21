@@ -192,7 +192,7 @@ const PATTERNS = [
     // Lub-dub: two beats flare out from the centre, then rest.
     name: "heartbeat",
     pose: ({ polar, r }, tau) => {
-      const phase = (2 * Math.PI * (tau - 0.12 * r)) / 2;
+      const phase = (2 * Math.PI * (tau - 0.12 * r)) / 3;
       const beat = (offset) => Math.exp(3.5 * (Math.cos(phase - offset) - 1));
       return scissor(polar + 180, 60 * (beat(0) + 0.7 * beat(1.6)));
     },
@@ -276,7 +276,7 @@ class Choreographer {
     this.joinSpread = 1.4;
     this.tickDuration = 1.8;
     this.tickSpread = 0.5;
-    this.speedLimit = 170;
+    this.speedLimit = 165;
     this.hour12 = false;
     this.patterns = PATTERNS;
     this.patternQueue = [];
