@@ -110,7 +110,7 @@ const unwrapped = (fn) => {
 const planMove = (T, from, to) => {
   const base = from.p + wrapDelta(to.p - from.p);
   const drift = from.v + to.v;
-  const samples = 32;
+  const samples = 64;
   let best = null;
   for (let k = -2; k <= 2; k++) {
     const end = base + 360 * k;
@@ -132,6 +132,37 @@ const planMove = (T, from, to) => {
   }
   return best;
 };
+
+// The rate, in degrees per second cubed, at which a hand sheds whatever
+// acceleration it has when it is pulled off its current track.
+const RELEASE_JERK = 1500;
+const RELEASE_MAX = 0.4;
+
+// Ramps a hand's acceleration down to zero before a planned move begins.
+// A move planned from a hand that is still accelerating keeps accelerating
+// for a time proportional to its own length, so without this a longer move
+// could never be a slower one.
+const releaseOf = (state) => {
+  const T = Math.min(Math.abs(state.a) / RELEASE_JERK, RELEASE_MAX);
+  if (T === 0) {
+    return { T, c: [state.p, state.v, 0, 0, 0, 0], end: state, peak: Math.abs(state.v) };
+  }
+  const end = {
+    p: state.p + state.v * T + (state.a * T * T) / 3,
+    v: state.v + (state.a * T) / 2,
+    a: 0,
+  };
+  return {
+    T,
+    c: [state.p, state.v, state.a / 2, -state.a / (6 * T), 0, 0],
+    end,
+    peak: Math.max(Math.abs(state.v), Math.abs(end.v)),
+  };
+};
+
+// Durations to try for a move, as multiples of the requested one, in order
+// of preference. The first that keeps both hands under the speed limit wins.
+const MOVE_STRETCHES = [1, 1.3, 1.7, 2.2, 0.75, 3, 4, 5.5];
 
 const STAGGERS = [
   (clock) => clock.col / (COLS - 1),
@@ -414,8 +445,9 @@ class Choreographer {
     clock.pending = {
       at,
       plan: (states) => {
+        const releases = states.map(releaseOf);
         let best = null;
-        for (const stretch of [1, 1.3, 1.7, 2.2]) {
+        for (const stretch of MOVE_STRETCHES) {
           const arrive = at + duration * stretch;
           const dests = destinations(arrive);
           for (const order of [
@@ -423,7 +455,11 @@ class Choreographer {
             [1, 0],
           ]) {
             const moves = order.map((dest, hand) =>
-              planMove(arrive - at, states[hand], dests[dest].state),
+              planMove(
+                arrive - at - releases[hand].T,
+                releases[hand].end,
+                dests[dest].state,
+              ),
             );
             const option = {
               arrive,
@@ -431,7 +467,12 @@ class Choreographer {
               order,
               moves,
               cost: moves[0].cost + moves[1].cost,
-              peak: Math.max(moves[0].peak, moves[1].peak),
+              peak: Math.max(
+                moves[0].peak,
+                moves[1].peak,
+                releases[0].peak,
+                releases[1].peak,
+              ),
             };
             const calm = option.peak <= this.speedLimit;
             if (
@@ -448,8 +489,15 @@ class Choreographer {
         const { arrive, dests, order, moves } = best;
         return order.map((dest, hand) => {
           const { c, shift } = moves[hand];
+          const release = releases[hand];
+          const moveStart = at + release.T;
           const after = dests[dest].after(shift);
-          return (t) => (t < arrive ? polyPos(c, t - at) : after(t));
+          return (t) => {
+            if (t < moveStart) {
+              return polyPos(release.c, t - at);
+            }
+            return t < arrive ? polyPos(c, t - moveStart) : after(t);
+          };
         });
       },
     };
