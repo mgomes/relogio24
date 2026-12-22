@@ -10,16 +10,17 @@ Relógio 24 is a browser-based homage to the kinetic "ClockClock" installation. 
 ## Interaction
 
 - The clock shows the current time for roughly 10 seconds, then plays a curated animation sequence for about 25 seconds before returning to the time.
-- Press the Right Arrow key to advance immediately to the next animation in the rotation; the name of the newly triggered pattern flashes briefly so you know which one is on deck.
+- Press the Right Arrow key to advance immediately to the next animation in the rotation. The name of the running pattern stays in the corner for as long as it plays.
+- Press H to switch between 24-hour and 12-hour time. The choice is remembered.
 
 ## Customizing
 
-- Durations such as `displayDuration`, `animationDuration`, and per-step timing live near the top of `clockclock.js`.
-- Add or tweak animation behaviors by extending the `createAnimationPatterns()` factory—each pattern describes how the 24 faces move over time.
+- Timing lives in the `Choreographer` constructor in `clockclock.js`, in seconds: `displayDuration`, `animationDuration`, how long hands take to land on the time or join a pattern, and `speedLimit` (degrees per second) for those moves.
+- Each entry in `PATTERNS` is a continuous function of time that returns the two hand angles for a clock. Add one and it joins the rotation; the engine blends in and out of it without any jump in position, speed, or acceleration.
 - Digit shapes are defined in `DIGIT_PATTERNS`, allowing bespoke layouts or experimental glyphs.
 
 ## Project Layout
 
 - `index.html` bootstraps the page and mounts the clock grid.
 - `styles.css` styles the clocks, grid, and pattern label.
-- `clockclock.js` creates the clock instances, updates the time, and orchestrates all animation states.
+- `clockclock.js` holds the `Choreographer`, which plans the motion of all 48 hands with no DOM or timers, and `ClockClock24`, which draws its output each frame.
